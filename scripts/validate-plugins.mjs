@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { readFileSync, existsSync } from "fs";
-import { resolve, dirname } from "path";
+import { resolve, dirname, relative, isAbsolute, sep } from "path";
 import { fileURLToPath } from "url";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
@@ -51,6 +51,15 @@ if (!validateMarketplace(marketplace)) {
 // 2. Validate each plugin
 for (const entry of marketplace.plugins ?? []) {
   const pluginDir = resolve(root, entry.source);
+  const relToRoot = relative(root, pluginDir);
+  if (
+    relToRoot === ".." ||
+    relToRoot.startsWith(`..${sep}`) ||
+    isAbsolute(relToRoot)
+  ) {
+    fail(`Plugin "${entry.name}": Invalid file path`);
+    continue;
+  }
   const pluginJsonPath = resolve(pluginDir, ".cursor-plugin/plugin.json");
 
   // Check source directory exists
