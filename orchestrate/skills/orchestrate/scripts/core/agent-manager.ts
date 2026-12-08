@@ -8,7 +8,7 @@ import {
   renameSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type {
   Run,
@@ -1262,7 +1262,12 @@ export class AgentManager {
   readHandoff(taskName: string): string | null {
     const s = this.getTask(taskName);
     if (!s?.handoffPath) return null;
-    const p = join(this.workspace, s.handoffPath);
+    const baseFull = resolve(this.workspace);
+    const p = join(baseFull, s.handoffPath);
+    const rel = relative(baseFull, p);
+    if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+      throw new Error("Invalid file path");
+    }
     return existsSync(p) ? readFileSync(p, "utf8") : null;
   }
 
